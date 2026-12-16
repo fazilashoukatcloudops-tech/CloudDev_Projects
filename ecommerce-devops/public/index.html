@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Mini Ecommerce</title>
+  <style>
+    body { font-family: Arial; padding: 20px; }
+    .product { border: 1px solid #ccc; padding: 10px; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <h1>🛒 Mini Ecommerce Store</h1>
+  <div id="products"></div>
+
+  <script>
+    fetch('/api/products')
+      .then(res => res.json())
+      .then(data => {
+        const container = document.getElementById('products');
+        data.forEach(p => {
+          container.innerHTML += `
+            <div class="product">
+              <strong>${p.name}</strong> — Rs ${p.price}
+            </div>`;
+        });
+      });
+  </script>
+</body>
+</html>

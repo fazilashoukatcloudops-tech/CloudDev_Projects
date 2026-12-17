@@ -6,6 +6,9 @@ import { redisConnection } from '../queue/connection'
 import { QUEUE_NAME } from '../queue/constants'
 import { closeStores, documentRepository, chunkRepository } from '../repositories'
 import { createDocumentWorker } from './createWorker'
+import { Queue } from 'bullmq'
+import { registry } from '../lib/metrics'
+import { registerQueueGauge } from './metrics'
 
 const redisUrl = env.REDIS_URL
 if (env.QUEUE_DRIVER !== 'bullmq' || !redisUrl) {
@@ -28,12 +31,35 @@ const worker = createDocumentWorker({
   },
 })
 
+// Sirf queue ginti ke liye alag fail-fast connection
+const countsQueue = new Queue(QUEUE_NAME, {
+  connection: redisConnection(redisUrl, { maxRetriesPerRequest: 1, enableOfflineQueue: false }),
+})
+countsQueue.on('error', (err) => console.error('[worker] counts queue error:', err.message))
+registerQueueGauge(countsQueue)
+
 const health = http.createServer((req, res) => {
+  if (req.url === '/metrics') {
+    registry.metrics()
+      .then((b) => {
+        res.writeHead(200, { 'Content-Type': registry.contentType, 'Cache-Control': 'no-store' })
+        res.end(b)
+      })
+      .catch(() => {
+        res.writeHead(500, { 'Content-Type': 'text/plain' })
+        res.end('error')
+      })
+    return
+  }
+  if (req.url === '/live') {
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end('{"status":"ok"}')
+    return
+  }
   if (req.url !== '/health') {
     res.writeHead(404).end()
     return
   }
-  // Simple check: is the worker running?
   const ok = worker.isRunning()
   res.writeHead(ok ? 200 : 503, { 'Content-Type': 'application/json' })
   res.end(JSON.stringify({ status: ok ? 'ok' : 'unavailable' }))
@@ -50,6 +76,7 @@ async function shutdown(signal: string) {
   setTimeout(() => process.exit(1), 30_000).unref()
   try {
     await worker.close()
+    await countsQueue.close()
     health.close()
     await closeStores()
   } catch (err) {

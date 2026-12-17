@@ -13,6 +13,10 @@ const schema = z.object({
   JWT_EXPIRES_DAYS: z.coerce.number().int().min(1).max(30).default(7),
   COOKIE_SECURE: bool,
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
+  METRICS_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
   DATA_STORE: z.enum(['postgres', 'memory']).default('postgres'),
   DATABASE_URL: z.string().url().optional(),
   STORAGE_DRIVER: z.enum(['local', 'memory', 's3']).default('local'),

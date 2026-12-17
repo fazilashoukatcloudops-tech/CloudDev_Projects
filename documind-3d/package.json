@@ -14,6 +14,8 @@
     "app:down": "docker compose --profile app stop api worker",
     "stack:up": "docker compose up -d --build",
     "stack:down": "docker compose down",
-    "stack:logs": "docker compose logs -f api worker web"
+    "stack:logs": "docker compose logs -f api worker web",
+    "mon:up": "docker compose -f compose.yaml -f compose.monitoring.yaml up -d",
+    "mon:down": "docker compose -f compose.yaml -f compose.monitoring.yaml stop prometheus grafana node-exporter"
   }
 }

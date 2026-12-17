@@ -1,0 +1,49 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                echo 'Code pulled from GitHub successfully.'
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                dir('documind-3d') {
+                    echo 'Installing Node modules for API and Web...'
+                    sh 'cd apps/api && npm ci'
+                    sh 'cd apps/web && npm ci'
+                }
+            }
+        }
+
+        stage('Quality Check (Lint, Typecheck, Tests)') {
+            steps {
+                dir('documind-3d') {
+                    echo 'Running checks...'
+                    sh 'cd apps/api && npm run check'
+                    sh 'cd apps/web && npm run check'
+                }
+            }
+        }
+
+        stage('Build Docker Images') {
+            steps {
+                dir('documind-3d') {
+                    echo 'Building production Docker images...'
+                    sh 'sudo /usr/local/bin/docker compose build'
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo '? Pipeline Successful: All tests passed and Docker images built!'
+        }
+        failure {
+            echo '? Pipeline Failed: Check the logs above.'
+        }
+    }
+}

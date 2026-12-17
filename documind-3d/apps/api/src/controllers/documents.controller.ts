@@ -8,6 +8,7 @@ import { getAuthUser } from '../middleware/auth'
 import { AppError } from '../middleware/errorHandler'
 import { documentQueue } from '../queue'
 import { documentRepository, chunkRepository } from '../repositories'
+import { documentsUploaded, questionsAsked } from '../lib/metrics'
 import type { ListDocumentsQuery } from '../validation'
 import type { DocumentRecord } from '../repositories/documentRepository'
 import { env } from '../config/env'
@@ -108,6 +109,7 @@ export async function createDocument(req: Request, res: Response) {
     record = (await documentRepository.findOwned(user.id, record.id)) ?? record
   }
 
+  documentsUploaded.inc()
   res.status(201).json({ data: toDocumentDto(record) })
 }
 
@@ -179,6 +181,7 @@ export async function askQuestion(req: Request, res: Response) {
   }
 
   const result = await answerQuestion({ userId: user.id, documentId: id, question }, ragDeps)
+  questionsAsked.inc({ mode: result.mode })
   res.setHeader('Cache-Control', 'no-store')
   res.json({ data: result })
 }

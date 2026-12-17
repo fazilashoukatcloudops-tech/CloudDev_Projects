@@ -21,3 +21,6 @@ backups/
 *.tfplan
 tfplan
 terraform.tfvars
+
+# Jenkins JUnit reports
+apps/*/reports/

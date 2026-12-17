@@ -1,0 +1,56 @@
+groups:
+  - name: documind
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "{{ $labels.job }} ({{ $labels.instance }}) scrape nahi ho raha" }
+
+      - alert: ApiHighErrorRate
+        expr: sum(rate(http_requests_total{job="api",status=~"5.."}[5m])) / sum(rate(http_requests_total{job="api"}[5m])) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "API 5xx rate 5% se upar" }
+
+      - alert: ApiHighLatencyP95
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="api",route!~".*/questions",route!="/api/v1/documents"}[5m]))) > 1
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "API p95 latency 1s se upar" }
+
+      - alert: EventLoopLag
+        expr: nodejs_eventloop_lag_p99_seconds{job=~"api|worker"} > 0.5
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "{{ $labels.job }} ka event loop atka hua hai" }
+
+      - alert: QueueBacklog
+        expr: sum(documind_queue_jobs{state="waiting"}) > 20
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Queue mein 20+ jobs 10 minute se wait kar rahi hain (worker chal raha hai?)" }
+
+      - alert: JobsFailing
+        expr: sum(increase(documind_jobs_processed_total{outcome="failed"}[30m])) > 3
+        for: 0m
+        labels: { severity: warning }
+        annotations: { summary: "30 minute mein 3+ jobs permanently fail hui" }
+
+      - alert: HostMemoryHigh
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Host memory 90% se upar" }
+
+      - alert: HostDiskLow
+        expr: 100 * node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} < 15
+        for: 10m
+        labels: { severity: critical }
+        annotations: { summary: "Root disk 15% se kam khali" }
+
+      - alert: HostCpuHigh
+        expr: 100 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100 > 85
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "Host CPU 15 minute se 85% se upar" }

@@ -1,6 +1,7 @@
 import express from 'express'
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
+import { metricsHandler, metricsMiddleware } from './middleware/metrics'
 import helmet from 'helmet'
 import { env } from './config/env'
 import { apiRouter } from './routes'
@@ -24,6 +25,10 @@ app.use(cors({
   allowedHeaders: ['Content-Type'],
   maxAge: 600,
 }))
+
+// metrics (register /metrics BEFORE middleware so it isn't self-counted)
+if (env.METRICS_ENABLED) app.get('/metrics', metricsHandler)
+app.use(metricsMiddleware)
 app.use(express.json({ limit: '100kb' }))
 app.use(cookieParser())
 app.use(requestLogger)
